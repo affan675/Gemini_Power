@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Generative Glass Constellation</title>
+    <style>
+        :root {
+            --primary: #ffffff;
+            --accent: #6366f1;
+            --bg: #000000;
+            --glass: rgba(255, 255, 255, 0.05);
+            --border: rgba(255, 255, 255, 0.1);
+        }
+
+        [data-theme="nebula"] {
+            --bg: #0f172a;
+            --accent: #f43f5e;
+            --primary: #e2e8f0;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', sans-serif; }
+
+        body {
+            height: 100vh;
+            background: var(--bg);
+            color: var(--primary);
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            z-index: 1;
+        }
+
+        .hub {
+            position: relative;
+            z-index: 10;
+            width: 320px;
+            padding: 2.5rem;
+            background: var(--glass);
+            backdrop-filter: blur(25px);
+            -webkit-backdrop-filter: blur(25px);
+            border: 1px solid var(--border);
+            border-radius: 32px;
+            text-align: center;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+        }
+
+        h1 { font-size: 1.2rem; letter-spacing: 4px; text-transform: uppercase; margin-bottom: 1rem; opacity: 0.8; }
+
+        .control-group { margin: 20px 0; text-align: left; }
+        
+        label { display: block; font-size: 0.7rem; margin-bottom: 8px; opacity: 0.6; }
+
+        input[type="range"] {
+            width: 100%;
+            accent-color: var(--accent);
+            background: var(--border);
+            height: 4px;
+            border-radius: 2px;
+            appearance: none;
+        }
+
+        .btn-toggle {
+            margin-top: 1rem;
+            background: var(--accent);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 12px;
+            cursor: pointer;
+            font-weight: 600;
+            width: 100%;
+            transition: 0.3s;
+        }
+
+        .btn-toggle:hover { filter: brightness(1.2); transform: translateY(-2px); }
+
+    </style>
+</head>
+<body>
+
+    <canvas id="particleCanvas"></canvas>
+
+    <div class="hub">
+        <h1>Kinetic.IO</h1>
+        
+        <div class="control-group">
+            <label>PARTICLE DENSITY</label>
+            <input type="range" id="density" min="50" max="200" value="100">
+        </div>
+
+        <div class="control-group">
+            <label>CONNECTION RADIUS</label>
+            <input type="range" id="radius" min="50" max="200" value="120">
+        </div>
+
+        <button class="btn-toggle" id="themeBtn">SWITCH AETHER</button>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('particleCanvas');
+        const ctx = canvas.getContext('2d');
+        const densityInput = document.getElementById('density');
+        const radiusInput = document.getElementById('radius');
+        
+        let particles = [];
+        let mouse = { x: null, y: null };
+
+        // Resize handler
+        function resize() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resize);
+        resize();
+
+        window.addEventListener('mousemove', (e) => {
+            mouse.x = e.x;
+            mouse.y = e.y;
+        });
+
+        class Particle {
+            constructor() {
+                this.init();
+            }
+            init() {
+                this.x = Math.random() * canvas.width;
+                this.y = Math.random() * canvas.height;
+                this.size = Math.random() * 2 + 1;
+                this.speedX = (Math.random() - 0.5) * 1.5;
+                this.speedY = (Math.random() - 0.5) * 1.5;
+            }
+            update() {
+                this.x += this.speedX;
+                this.y += this.speedY;
+
+                if (this.x > canvas.width || this.x < 0) this.speedX *= -1;
+                if (this.y > canvas.height || this.y < 0) this.speedY *= -1;
+            }
+            draw() {
+                ctx.fillStyle = getComputedStyle(document.body).getPropertyValue('--primary');
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        function initParticles() {
+            particles = [];
+            for (let i = 0; i < densityInput.value; i++) {
+                particles.push(new Particle());
+            }
+        }
+
+        function animate() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            for (let i = 0; i < particles.length; i++) {
+                particles[i].update();
+                particles[i].draw();
+
+                // Connect particles
+                for (let j = i; j < particles.length; j++) {
+                    const dx = particles[i].x - particles[j].x;
+                    const dy = particles[i].y - particles[j].y;
+                    const distance = Math.sqrt(dx * dx + dy * dy);
+
+                    if (distance < radiusInput.value) {
+                        ctx.strokeStyle = getComputedStyle(document.body).getPropertyValue('--accent');
+                        ctx.lineWidth = 1 - (distance / radiusInput.value);
+                        ctx.globalAlpha = 0.2;
+                        ctx.beginPath();
+                        ctx.moveTo(particles[i].x, particles[i].y);
+                        ctx.lineTo(particles[j].x, particles[j].y);
+                        ctx.stroke();
+                        ctx.globalAlpha = 1;
+                    }
+                }
+            }
+            requestAnimationFrame(animate);
+        }
+
+        // Controls
+        densityInput.addEventListener('input', initParticles);
+        document.getElementById('themeBtn').addEventListener('click', () => {
+            const current = document.documentElement.getAttribute('data-theme');
+            document.documentElement.setAttribute('data-theme', current === 'nebula' ? '' : 'nebula');
+        });
+
+        initParticles();
+        animate();
+    </script>
+</body>
+</html>

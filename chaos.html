@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FUNKY_MODE_v1.0</title>
+    <style>
+        :root {
+            --bg: #ffdf00;
+            --card-bg: #ffffff;
+            --accent: #ff00ff;
+            --secondary: #00ffff;
+            --text: #000000;
+            --border: #000000;
+            --shadow: 8px 8px 0px #000000;
+        }
+
+        [data-theme="night"] {
+            --bg: #1a1a1a;
+            --card-bg: #2d2d2d;
+            --accent: #00ff00;
+            --secondary: #ff0055;
+            --text: #ffffff;
+            --border: #ffffff;
+            --shadow: 8px 8px 0px #ff00ff;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Comic Sans MS', "Arial Black", sans-serif;
+        }
+
+        body {
+            background-color: var(--bg);
+            color: var(--text);
+            padding: 2rem;
+            transition: background 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        /* The Grid */
+        .wrapper {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 20px;
+        }
+
+        .bento-card {
+            background: var(--card-bg);
+            border: 4px solid var(--border);
+            box-shadow: var(--shadow);
+            padding: 2rem;
+            transition: all 0.2s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .bento-card:hover {
+            transform: translate(-4px, -4px);
+            box-shadow: 12px 12px 0px var(--border);
+        }
+
+        /* Funky specific styles */
+        .hero { grid-column: span 3; background: var(--secondary); }
+        .side { grid-column: span 1; background: var(--accent); display: flex; align-items: center; justify-content: center; }
+        .tall { grid-row: span 2; }
+        .wide { grid-column: span 2; }
+
+        h1 { font-size: 4rem; line-height: 0.9; text-transform: uppercase; margin-bottom: 1rem; }
+        p { font-size: 1.2rem; font-weight: bold; }
+
+        /* The Funky Button */
+        .btn {
+            display: inline-block;
+            margin-top: 1rem;
+            padding: 15px 30px;
+            background: var(--text);
+            color: var(--card-bg);
+            border: 2px solid var(--border);
+            text-decoration: none;
+            font-weight: 900;
+            cursor: pointer;
+            box-shadow: 4px 4px 0px var(--accent);
+        }
+
+        .btn:active {
+            transform: translate(2px, 2px);
+            box-shadow: 0px 0px 0px var(--accent);
+        }
+
+        /* Theme Toggle Circle */
+        #theme-toggle {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            background: var(--accent);
+            border: 4px solid var(--border);
+            box-shadow: var(--shadow);
+            cursor: pointer;
+            z-index: 100;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+        }
+
+        /* Floating shapes animation */
+        .shape {
+            position: absolute;
+            z-index: -1;
+            animation: float 6s infinite alternate ease-in-out;
+        }
+
+        @keyframes float {
+            from { transform: rotate(0deg) translateY(0); }
+            to { transform: rotate(20deg) translateY(-20px); }
+        }
+
+        .marquee {
+            grid-column: span 4;
+            background: var(--border);
+            color: var(--card-bg);
+            padding: 10px 0;
+            overflow: hidden;
+            white-space: nowrap;
+            border: 4px solid var(--border);
+        }
+
+        .marquee span {
+            display: inline-block;
+            padding-left: 100%;
+            animation: marquee 10s linear infinite;
+            font-size: 1.5rem;
+            font-weight: 900;
+        }
+
+        @keyframes marquee {
+            0% { transform: translate(0, 0); }
+            100% { transform: translate(-100%, 0); }
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="wrapper">
+        <div class="marquee">
+            <span>*** NO GLASS DETECTED *** 100% FUNKY CONTENT *** NEO-BRUTALISM IS HERE ***</span>
+        </div>
+
+        <div class="bento-card hero">
+            <h1>STAY<br>STRANGE.</h1>
+            <p>Minimalism is boring. We brought the noise back.</p>
+            <div class="btn" onclick="spasm()">CLICK FOR CHAOS</div>
+        </div>
+
+        <div class="bento-card side">
+            <div style="font-size: 5rem;">👽</div>
+        </div>
+
+        <div class="bento-card wide" style="background: var(--accent);">
+            <h3>DYNAMIC_COLOR_ENGINE</h3>
+            <p>Built with Zero Transparency. Just raw hex codes and heavy borders.</p>
+        </div>
+
+        <div class="bento-card tall" id="interactive-card">
+            <h3>BOUNCE_BOX</h3>
+            <p>Hover me to see the physics break.</p>
+            <div class="shape" style="top: 20%; left: 20%; font-size: 3rem;">⭐</div>
+        </div>
+
+        <div class="bento-card">
+            <h3>STATUS</h3>
+            <p>VIBE: 11/10</p>
+        </div>
+    </div>
+
+    <div id="theme-toggle">MODE</div>
+
+    <script>
+        const toggle = document.getElementById('theme-toggle');
+        let isNight = false;
+
+        toggle.addEventListener('click', () => {
+            isNight = !isNight;
+            document.body.setAttribute('data-theme', isNight ? 'night' : 'day');
+            toggle.innerHTML = isNight ? 'LIGHT' : 'DARK';
+            
+            // Funky bounce effect on toggle
+            toggle.style.transform = 'scale(1.2) rotate(15deg)';
+            setTimeout(() => toggle.style.transform = 'scale(1) rotate(0deg)', 200);
+        });
+
+        // Chaotic button function
+        function spasm() {
+            const colors = ['#ff00ff', '#00ffff', '#ffdf00', '#00ff00', '#ff0055'];
+            const randomColor = colors[Math.floor(Math.random() * colors.length)];
+            document.querySelector('.hero').style.backgroundColor = randomColor;
+            
+            // Shake the screen
+            document.body.style.transform = 'translateX(10px)';
+            setTimeout(() => document.body.style.transform = 'translateX(-10px)', 50);
+            setTimeout(() => document.body.style.transform = 'translateX(0)', 100);
+        }
+
+        // Tilt effect for cards
+        document.querySelectorAll('.bento-card').forEach(card => {
+            card.addEventListener('mousemove', (e) => {
+                const rect = card.getBoundingClientRect();
+                const x = e.clientX - rect.left;
+                const y = e.clientY - rect.top;
+                const centerX = rect.width / 2;
+                const centerY = rect.height / 2;
+                const rotateX = (y - centerY) / 10;
+                const rotateY = (centerX - x) / 10;
+                
+                card.style.transform = `perspective(1000px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) translate(-4px, -4px)`;
+            });
+
+            card.addEventListener('mouseleave', () => {
+                card.style.transform = 'rotateX(0) rotateY(0) translate(0, 0)';
+            });
+        });
+    </script>
+</body>
+</html>

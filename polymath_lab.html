@@ -1,0 +1,1022 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Affan Adil – Polymath Lab</title>
+    
+    <!-- FONTS & ICONS -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        /* == CORE STYLES & VARIABLES == */
+        :root {
+            --bg: #0a0a0a;
+            --surface: rgba(20, 20, 20, 0.7);
+            --text: #f8fafc;
+            --accent: #38bdf8;
+            --accent-glow: rgba(56, 189, 248, 0.5);
+            --border: rgba(255, 255, 255, 0.1);
+            --panel-bg: rgba(15, 15, 15, 0.85);
+            --font-main: 'Inter', sans-serif;
+            --font-head: 'Space Grotesk', sans-serif;
+            --cursor-color: #38bdf8;
+            --transition: 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        [data-theme="light"] {
+            --bg: #f8fafc;
+            --surface: rgba(255, 255, 255, 0.8);
+            --text: #0f172a;
+            --accent: #0284c7;
+            --accent-glow: rgba(2, 132, 199, 0.2);
+            --border: rgba(0, 0, 0, 0.1);
+            --panel-bg: rgba(241, 245, 249, 0.9);
+            --cursor-color: #0284c7;
+        }
+
+        [data-theme="tech"] {
+            --bg: #030014;
+            --surface: rgba(5, 0, 20, 0.8);
+            --text: #00f2ff;
+            --accent: #ff00ff;
+            --accent-glow: rgba(255, 0, 255, 0.4);
+            --border: rgba(0, 242, 255, 0.3);
+            --panel-bg: rgba(3, 0, 20, 0.95);
+            --cursor-color: #00f2ff;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; cursor: none !important; }
+        body {
+            font-family: var(--font-main);
+            background-color: var(--bg);
+            color: var(--text);
+            overflow: hidden;
+            height: 100vh;
+            transition: background-color var(--transition);
+        }
+
+        /* == BACKGROUNDS == */
+        #particle-canvas {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            z-index: -1;
+        }
+
+        .chaos-overlay {
+            position: fixed;
+            inset: 0;
+            background: linear-gradient(45deg, rgba(255,0,0,0.1), rgba(0,255,0,0.1), rgba(0,0,255,0.1));
+            background-size: 400% 400%;
+            animation: gradientBG 10s ease infinite;
+            pointer-events: none;
+            opacity: 0;
+            z-index: 1;
+            transition: opacity 1s;
+        }
+        body.chaos-mode .chaos-overlay { opacity: 1; }
+        @keyframes gradientBG { 0%{background-position:0% 50%} 50%{background-position:100% 50%} 100%{background-position:0% 50%} }
+
+        /* == CURSOR == */
+        #cursor-dot {
+            width: 12px; height: 12px;
+            background: var(--cursor-color);
+            border-radius: 50%;
+            position: fixed; pointer-events: none;
+            z-index: 9999; transform: translate(-50%, -50%);
+            transition: width 0.2s, height 0.2s, background 0.2s;
+        }
+        #cursor-ring {
+            width: 60px; height: 60px;
+            border: 2px solid var(--cursor-color);
+            border-radius: 50%;
+            position: fixed; pointer-events: none;
+            z-index: 9998; transform: translate(-50%, -50%);
+            transition: width 0.3s, height 0.3s, border-color 0.3s;
+        }
+
+        /* == PRELOADER == */
+        #preloader {
+            position: fixed; inset: 0;
+            background: var(--bg);
+            z-index: 10000;
+            display: flex; flex-direction: column;
+            justify-content: center; align-items: center;
+        }
+        .preloader-card {
+            width: 300px; padding: 2rem;
+            text-align: center; background: var(--surface);
+            border-radius: 20px; border: 1px solid var(--border);
+        }
+        .progress-bar {
+            width: 100%; height: 4px;
+            background: var(--border);
+            margin: 20px 0; border-radius: 2px; overflow: hidden;
+        }
+        .progress-fill { width: 0%; height: 100%; background: var(--accent); transition: width 0.1s linear; }
+
+        /* == LAYOUT COMPONENTS == */
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+            padding: 2rem;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            position: relative;
+            z-index: 10;
+        }
+
+        /* == TERMINAL == */
+        .terminal {
+            background: #000;
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+            border: 1px solid var(--border);
+            font-family: 'Courier New', Courier, monospace;
+            margin-bottom: 2rem;
+            transition: transform 0.5s;
+        }
+        .terminal-header { display: flex; gap: 8px; margin-bottom: 15px; }
+        .dot { width: 12px; height: 12px; border-radius: 50%; }
+        .red { background: #ff5f56; } .yellow { background: #ffbd2e; } .green { background: #27c93f; }
+        .terminal-body { color: #00ff00; font-size: 0.9rem; min-height: 150px; }
+        .terminal-input-line { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
+        .terminal-input-line input {
+            background: transparent; border: none; outline: none;
+            color: #fff; flex: 1; font-family: inherit; font-size: 0.9rem;
+        }
+
+        /* == PANELS == */
+        .panel {
+            position: fixed; top: 50%; left: 50%;
+            transform: translate(-50%, -50%) scale(0.9);
+            width: 90vw; max-width: 900px; height: 80vh;
+            background: var(--panel-bg);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--border);
+            border-radius: 24px;
+            padding: 2rem;
+            z-index: 100;
+            display: none;
+            opacity: 0;
+            flex-direction: column;
+            overflow-y: auto;
+            box-shadow: 0 25px 50px -12px rgba(0,0,0,0.5);
+        }
+        .panel.active { display: flex; opacity: 1; transform: translate(-50%, -50%) scale(1); transition: 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+        .panel-close { position: absolute; top: 20px; right: 20px; font-size: 1.5rem; color: var(--text); opacity: 0.5; transition: 0.3s; }
+        .panel-close:hover { opacity: 1; }
+
+        /* == GRID & CARDS == */
+        .about-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1.5rem; margin-top: 2rem; }
+        .card {
+            background: var(--surface); border: 1px solid var(--border);
+            border-radius: 16px; padding: 1.5rem; transition: transform 0.1s;
+            position: relative; overflow: hidden;
+        }
+        .card h3 { font-family: var(--font-head); margin-bottom: 0.5rem; color: var(--accent); }
+        .card-glow {
+            position: absolute; inset: 0;
+            background: radial-gradient(circle at var(--x) var(--y), var(--accent-glow), transparent 60%);
+            pointer-events: none; opacity: 0; transition: opacity 0.3s;
+        }
+        .card:hover .card-glow { opacity: 1; }
+
+        /* == PROJECTS FILTER == */
+        .filter-bar { display: flex; gap: 1rem; margin-bottom: 2rem; justify-content: center; }
+        .filter-pill {
+            padding: 8px 20px; border-radius: 30px; border: 1px solid var(--border);
+            background: var(--surface); color: var(--text); font-size: 0.8rem;
+            transition: all 0.3s;
+        }
+        .filter-pill.active { background: var(--accent); color: white; border-color: var(--accent); }
+        .projects-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 1rem; }
+        .project-card { text-align: center; padding: 1rem; }
+        .project-icon { font-size: 2.5rem; margin-bottom: 1rem; display: block; }
+
+        /* == DIARY TIMELINE == */
+        .timeline { position: relative; padding-left: 20px; border-left: 2px solid var(--border); }
+        .timeline-entry { margin-bottom: 1.5rem; padding: 1rem; background: var(--surface); border-radius: 12px; position: relative; }
+        .timeline-entry::before { content: ''; position: absolute; left: -27px; top: 20px; width: 12px; height: 12px; border-radius: 50%; background: var(--accent); }
+        .entry-details { display: none; margin-top: 10px; font-size: 0.9rem; opacity: 0.8; }
+        .heatmap { display: grid; grid-template-columns: repeat(20, 1fr); gap: 4px; margin-top: 2rem; }
+        .heat-box { width: 12px; height: 12px; background: var(--border); border-radius: 2px; }
+        .heat-box.active { background: var(--accent); }
+
+        /* == FLOATING ACTION BAR == */
+        #action-bar {
+            position: fixed; bottom: 30px; right: 30px;
+            background: var(--surface); backdrop-filter: blur(10px);
+            border: 1px solid var(--border); border-radius: 40px;
+            padding: 10px 20px; display: flex; gap: 15px;
+            align-items: center; z-index: 1000; box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+        .action-btn { font-size: 1.2rem; background: none; border: none; color: var(--text); opacity: 0.7; transition: 0.3s; }
+        .action-btn:hover { opacity: 1; transform: scale(1.1); }
+        .chaos-btn.active { color: #ff00ff; animation: pulse-chaos 1s infinite; }
+        @keyframes pulse-chaos { 0%{transform: scale(1);} 50%{transform: scale(1.2) rotate(10deg);} 100%{transform: scale(1);} }
+
+        /* == TOASTS == */
+        #toast-container { position: fixed; top: 20px; right: 20px; z-index: 10001; }
+        .toast {
+            background: var(--surface); backdrop-filter: blur(10px);
+            border-left: 4px solid var(--accent); padding: 12px 20px;
+            margin-bottom: 10px; border-radius: 8px; color: var(--text);
+            animation: slideIn 0.3s ease-out; display: flex; align-items: center; gap: 10px;
+            min-width: 250px; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border);
+            border-right: 1px solid var(--border);
+        }
+        @keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+
+        /* == COMMAND PALETTE == */
+        #command-palette {
+            position: fixed; top: -100px; left: 50%; transform: translateX(-50%);
+            width: 500px; background: var(--panel-bg); backdrop-filter: blur(20px);
+            border: 1px solid var(--accent); border-radius: 12px; padding: 15px;
+            z-index: 10002; transition: top 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 30px 60px rgba(0,0,0,0.5);
+        }
+        #command-palette.open { top: 50px; }
+        #command-input { width: 100%; background: transparent; border: none; outline: none; color: var(--text); font-size: 1.1rem; }
+
+        /* == MODALS == */
+        .modal-overlay {
+            position: fixed; inset: 0; background: rgba(0,0,0,0.8);
+            backdrop-filter: blur(5px); z-index: 10003;
+            display: none; justify-content: center; align-items: center;
+        }
+        .modal-content {
+            background: var(--panel-bg); border: 1px solid var(--border);
+            padding: 2rem; border-radius: 20px; max-width: 400px; width: 90%;
+        }
+        .shortcut-item { display: flex; justify-content: space-between; margin-bottom: 10px; font-size: 0.9rem; }
+        .kbd { background: var(--border); padding: 2px 8px; border-radius: 4px; font-family: monospace; }
+
+        /* == CONTEXT MENU == */
+        #custom-menu {
+            position: fixed; background: var(--panel-bg); backdrop-filter: blur(10px);
+            border: 1px solid var(--border); border-radius: 10px; padding: 5px;
+            z-index: 10005; min-width: 180px; display: none; box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+        }
+        .menu-item { padding: 8px 15px; border-radius: 6px; font-size: 0.85rem; display: flex; align-items: center; gap: 10px; transition: 0.2s; }
+        .menu-item:hover { background: var(--accent); color: white; }
+
+        /* == UTILS == */
+        .hidden { display: none !important; }
+        .confetti { position: fixed; width: 10px; height: 10px; z-index: 10006; pointer-events: none; }
+        @keyframes fall { to { transform: translateY(100vh) rotate(360deg); } }
+        
+        /* Mobile */
+        @media (max-width: 768px) {
+            .about-grid { grid-template-columns: 1fr; }
+            .container { padding: 1rem; }
+            #command-palette { width: 90%; }
+            #action-bar { bottom: 20px; right: 20px; left: 20px; justify-content: center; }
+        }
+    </style>
+</head>
+<body>
+
+    <canvas id="particle-canvas"></canvas>
+    <div class="chaos-overlay"></div>
+    <div id="cursor-dot"></div>
+    <div id="cursor-ring"></div>
+
+    <!-- PRELOADER -->
+    <div id="preloader">
+        <div class="preloader-card">
+            <div style="font-size: 2.5rem; margin-bottom: 10px;">💡</div>
+            <div id="preloader-text" style="font-weight: 600; font-family: var(--font-head);">Initializing Lab...</div>
+            <div class="progress-bar"><div id="progress-fill" class="progress-fill"></div></div>
+            <div id="progress-percent">0%</div>
+        </div>
+    </div>
+
+    <!-- MAIN CONTENT -->
+    <main class="container">
+        <!-- Hero Terminal -->
+        <section class="terminal" id="main-terminal">
+            <div class="terminal-header">
+                <div class="dot red"></div><div class="dot yellow"></div><div class="dot green"></div>
+            </div>
+            <div class="terminal-body">
+                <div id="typewriter"></div>
+                <div id="terminal-history"></div>
+                <div class="terminal-input-line">
+                    <span>&gt;</span>
+                    <input type="text" id="terminal-input" placeholder="Type 'help' for commands..." autocomplete="off">
+                </div>
+            </div>
+        </section>
+
+        <!-- Floating Reset Button -->
+        <button class="action-btn" id="home-btn" style="position: fixed; top: 30px; left: 30px; font-size: 1.5rem; z-index: 50;">🚀</button>
+    </main>
+
+    <!-- PANELS -->
+    <div id="panel-about" class="panel">
+        <button class="panel-close"><i class="fas fa-times"></i></button>
+        <h2 style="font-family: var(--font-head); font-size: 2rem; margin-bottom: 1rem;">About Affan</h2>
+        <p>A 14-year-old polymath exploring the intersections of code, design, and science.</p>
+        <div class="about-grid">
+            <div class="card magnetic">
+                <div class="card-glow"></div>
+                <h3>🧠 Polymath</h3>
+                <p>Equally passionate about quantum physics, minimalist UI design, and scalable backend architecture.</p>
+            </div>
+            <div class="card magnetic">
+                <div class="card-glow"></div>
+                <h3>⚡ Discipline</h3>
+                <p>Driven by curiosity and a relentless pursuit of mastery in everything I touch.</p>
+            </div>
+            <div class="card magnetic">
+                <div class="card-glow"></div>
+                <h3>🛠️ Tech Stack</h3>
+                <p>Vanilla JS, Python, Rust, and whatever tool fits the mission best.</p>
+            </div>
+            <div class="card magnetic">
+                <div class="card-glow"></div>
+                <h3>🎯 Focus</h3>
+                <p>Currently building autonomous agent architectures and generative art systems.</p>
+            </div>
+        </div>
+        <!-- GitHub Stats -->
+        <div class="card" style="margin-top: 1.5rem; display: flex; justify-content: space-between; align-items: center;">
+            <div>
+                <h3><i class="fab fa-github"></i> GitHub Stats</h3>
+                <p>Public Repos: 4 | Stars: 0</p>
+            </div>
+            <span style="font-size: 0.7rem; opacity: 0.5;">LIVE DATA COMING SOON</span>
+        </div>
+    </div>
+
+    <div id="panel-projects" class="panel">
+        <button class="panel-close"><i class="fas fa-times"></i></button>
+        <h2 style="font-family: var(--font-head); font-size: 2rem; margin-bottom: 1.5rem;">Projects</h2>
+        <div class="filter-bar">
+            <button class="filter-pill active" data-filter="all">All</button>
+            <button class="filter-pill" data-filter="html">HTML</button>
+            <button class="filter-pill" data-filter="css">CSS</button>
+            <button class="filter-pill" data-filter="js">JS</button>
+        </div>
+        <div class="projects-grid" id="projects-container">
+            <!-- Dynamically populated -->
+        </div>
+    </div>
+
+    <div id="panel-diary" class="panel">
+        <button class="panel-close"><i class="fas fa-times"></i></button>
+        <h2 style="font-family: var(--font-head); font-size: 2rem; margin-bottom: 1.5rem;">Dev Diary</h2>
+        <div class="timeline">
+            <div class="timeline-entry clickable">
+                <div style="font-weight: 600;">Lab Note #06: The Particle Engine</div>
+                <div style="font-size: 0.8rem; opacity: 0.6;">May 18, 2026</div>
+                <div class="entry-details">Optimized the O(n²) particle collision math using a spatial grid. Chaos mode feels much smoother now.</div>
+            </div>
+            <div class="timeline-entry clickable">
+                <div style="font-weight: 600;">Lab Note #05: Theme Synchronization</div>
+                <div style="font-size: 0.8rem; opacity: 0.6;">May 15, 2026</div>
+                <div class="entry-details">Implemented CSS variables for live theme switching. LocalStorage persistence added.</div>
+            </div>
+            <div class="timeline-entry clickable">
+                <div style="font-weight: 600;">Lab Note #04: Command Palette Alpha</div>
+                <div style="font-size: 0.8rem; opacity: 0.6;">May 10, 2026</div>
+                <div class="entry-details">Ctrl+K is now the universal portal. Adding fuzzy search next.</div>
+            </div>
+            <div class="timeline-entry clickable">
+                <div style="font-weight: 600;">Lab Note #03: Achieving Perfection</div>
+                <div style="font-size: 0.8rem; opacity: 0.6;">May 05, 2026</div>
+                <div class="entry-details">Wrote the achievement toast logic. Gamification makes the lab feel alive.</div>
+            </div>
+            <div class="timeline-entry clickable">
+                <div style="font-weight: 600;">Lab Note #02: Magnetic Interactions</div>
+                <div style="font-size: 0.8rem; opacity: 0.6;">May 01, 2026</div>
+                <div class="entry-details">Calculated vector pull for the custom cursor ring. Feels "sticky" in a good way.</div>
+            </div>
+            <div class="timeline-entry clickable">
+                <div style="font-weight: 600;">Lab Note #01: Genesis</div>
+                <div style="font-size: 0.8rem; opacity: 0.6;">April 28, 2026</div>
+                <div class="entry-details">Started the Polymath Lab. Goal: No frameworks, just raw potential.</div>
+            </div>
+        </div>
+        <div class="heatmap" id="diary-heatmap"></div>
+    </div>
+
+    <div id="panel-contact" class="panel">
+        <button class="panel-close"><i class="fas fa-times"></i></button>
+        <h2 style="font-family: var(--font-head); font-size: 2rem; margin-bottom: 1.5rem;">Establish Connection</h2>
+        <form id="contact-form" style="display: flex; flex-direction: column; gap: 1rem;">
+            <input type="text" placeholder="Your Name" required style="padding: 12px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; color: var(--text);">
+            <input type="email" placeholder="Email Address" required style="padding: 12px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; color: var(--text);">
+            <textarea placeholder="Your Message" rows="5" required style="padding: 12px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; color: var(--text); resize: none;"></textarea>
+            <button type="submit" class="magnetic" style="padding: 15px; background: var(--accent); color: #fff; border: none; border-radius: 8px; font-weight: 600;">Send Signal</button>
+        </form>
+    </div>
+
+    <!-- COMMAND PALETTE -->
+    <div id="command-palette">
+        <input type="text" id="command-input" placeholder="Type a command (about, projects, light, tech, chaos...)" autocomplete="off">
+    </div>
+
+    <!-- ACTION BAR -->
+    <div id="action-bar">
+        <button class="action-btn" title="Light Theme" onclick="setTheme('light')">☀️</button>
+        <button class="action-btn" title="Dark Theme" onclick="setTheme('dark')">🌙</button>
+        <button class="action-btn" title="Tech Theme" onclick="setTheme('tech')">🧬</button>
+        <div style="width: 1px; height: 20px; background: var(--border);"></div>
+        <button class="action-btn" id="sound-btn" title="Toggle Sound">🔊</button>
+        <button class="action-btn" id="shortcut-btn" title="Shortcuts">❓</button>
+        <button class="action-btn chaos-btn" id="chaos-btn" title="Chaos Mode">🌀</button>
+    </div>
+
+    <!-- SHORTCUT OVERLAY -->
+    <div class="modal-overlay" id="shortcut-modal">
+        <div class="modal-content">
+            <h3 style="margin-bottom: 1rem; font-family: var(--font-head);">Keyboard Shortcuts</h3>
+            <div class="shortcut-item"><span>About Panel</span><span class="kbd">A</span></div>
+            <div class="shortcut-item"><span>Projects Panel</span><span class="kbd">P</span></div>
+            <div class="shortcut-item"><span>Diary Panel</span><span class="kbd">R</span></div>
+            <div class="shortcut-item"><span>Contact Panel</span><span class="kbd">C</span></div>
+            <div class="shortcut-item"><span>Terminal (Home)</span><span class="kbd">H</span></div>
+            <div class="shortcut-item"><span>Toggle Theme</span><span class="kbd">T</span></div>
+            <div class="shortcut-item"><span>Toggle Chaos</span><span class="kbd">X</span></div>
+            <div class="shortcut-item"><span>Command Palette</span><span class="kbd">Ctrl+K</span></div>
+            <div class="shortcut-item"><span>Shortcuts Menu</span><span class="kbd">?</span></div>
+            <div class="shortcut-item"><span>Close Modal</span><span class="kbd">Esc</span></div>
+        </div>
+    </div>
+
+    <!-- CUSTOM CONTEXT MENU -->
+    <div id="custom-menu">
+        <div class="menu-item" onclick="showPanel('about')"><i class="fas fa-user"></i> About</div>
+        <div class="menu-item" onclick="showPanel('projects')"><i class="fas fa-code"></i> Projects</div>
+        <div class="menu-item" onclick="showPanel('diary')"><i class="fas fa-book"></i> Diary</div>
+        <div class="menu-item" onclick="showPanel('contact')"><i class="fas fa-envelope"></i> Contact</div>
+        <hr style="border: 0.5px solid var(--border); margin: 5px 0;">
+        <div class="menu-item" onclick="cycleTheme()"><i class="fas fa-palette"></i> Toggle Theme</div>
+        <div class="menu-item" onclick="toggleChaos()"><i class="fas fa-wind"></i> Chaos Mode</div>
+        <div class="menu-item" onclick="resetAchievements()"><i class="fas fa-undo"></i> Reset Achievements</div>
+        <div class="menu-item" onclick="closeContextMenu()"><i class="fas fa-times"></i> Close</div>
+    </div>
+
+    <div id="toast-container"></div>
+
+    <script>
+        /* == UTILITIES & STATE == */
+        const state = {
+            chaos: false,
+            sound: true,
+            achievements: JSON.parse(sessionStorage.getItem('lab_achievements') || '[]'),
+            openedPanels: new Set(),
+            clicks: 0,
+            keys: 0,
+            hovers: 0,
+            tabsSwitched: 0
+        };
+
+        const projects = [
+            { id: 1, name: "Neural Vision", type: "js", icon: "👁️" },
+            { id: 2, name: "Grid Master", type: "css", icon: "📐" },
+            { id: 3, name: "Data Stream", type: "html", icon: "🌊" },
+            { id: 4, name: "Void Engine", type: "js", icon: "🌌" },
+            { id: 5, name: "Atomic UI", type: "css", icon: "⚛️" },
+            { id: 6, name: "Script Hero", type: "js", icon: "📜" },
+            { id: 7, name: "Layout Lab", type: "html", icon: "🧪" },
+            { id: 8, name: "Neon Pulse", type: "js", icon: "⚡" },
+            { id: 9, name: "Cyber Shell", type: "html", icon: "🐚" },
+            { id: 10, name: "Vector Flow", type: "js", icon: "↗️" },
+            { id: 11, name: "Style Forge", type: "css", icon: "⚒️" },
+            { id: 12, name: "Final Frontier", type: "js", icon: "🚀" }
+        ];
+
+        /* == SOUND SYSTEM == */
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        function playSound(freq = 400, type = 'sine', duration = 0.1) {
+            if (!state.sound) return;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+            gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + duration);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start();
+            osc.stop(audioCtx.currentTime + duration);
+        }
+
+        /* == ACHIEVEMENT SYSTEM == */
+        function unlockAchievement(id, name, icon) {
+            if (state.achievements.includes(id)) return;
+            state.achievements.push(id);
+            sessionStorage.setItem('lab_achievements', JSON.stringify(state.achievements));
+            showToast(`${icon} Achievement: ${name}`);
+            playSound(600, 'square', 0.2);
+            if (state.achievements.length >= 11) triggerConfetti();
+        }
+
+        function showToast(msg) {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = 'toast';
+            toast.innerHTML = `<span>${msg}</span>`;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateX(20px)';
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        /* == CURSOR ENGINE == */
+        const dot = document.getElementById('cursor-dot');
+        const ring = document.getElementById('cursor-ring');
+        let mouseX = 0, mouseY = 0, ringX = 0, ringY = 0;
+
+        window.addEventListener('mousemove', (e) => {
+            mouseX = e.clientX;
+            mouseY = e.clientY;
+            dot.style.left = mouseX + 'px';
+            dot.style.top = mouseY + 'px';
+            
+            // Card Tilt Logic
+            document.querySelectorAll('.card').forEach(card => {
+                const rect = card.getBoundingClientRect();
+                const x = e.clientX - rect.left;
+                const y = e.clientY - rect.top;
+                card.style.setProperty('--x', `${x}px`);
+                card.style.setProperty('--y', `${y}px`);
+                
+                if (x > 0 && y > 0 && x < rect.width && y < rect.height) {
+                    const rotateX = (y - rect.height / 2) / 10;
+                    const rotateY = -(x - rect.width / 2) / 10;
+                    card.style.transform = `perspective(1000px) rotateX(${rotateX}deg) rotateY(${rotateY}deg)`;
+                } else {
+                    card.style.transform = `perspective(1000px) rotateX(0deg) rotateY(0deg)`;
+                }
+            });
+        });
+
+        function animateCursor() {
+            ringX += (mouseX - ringX) * 0.2;
+            ringY += (mouseY - ringY) * 0.2;
+            ring.style.left = ringX + 'px';
+            ring.style.top = ringY + 'px';
+            requestAnimationFrame(animateCursor);
+        }
+        animateCursor();
+
+        document.querySelectorAll('button, a, input, .clickable, .card').forEach(el => {
+            el.addEventListener('mouseenter', () => {
+                dot.style.width = '24px'; dot.style.height = '24px';
+                ring.style.width = '90px'; ring.style.height = '90px';
+                ring.style.borderColor = 'var(--accent)';
+                state.hovers++;
+                if(state.hovers >= 10) unlockAchievement('hover-magnet', 'Hover Magnet', '🧲');
+            });
+            el.addEventListener('mouseleave', () => {
+                dot.style.width = '12px'; dot.style.height = '12px';
+                ring.style.width = '60px'; ring.style.height = '60px';
+                ring.style.borderColor = 'var(--cursor-color)';
+            });
+        });
+
+        /* == PARTICLE SYSTEM == */
+        const canvas = document.getElementById('particle-canvas');
+        const ctx = canvas.getContext('2d');
+        let particles = [];
+
+        function resize() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resize);
+        resize();
+
+        class Particle {
+            constructor() {
+                this.reset();
+            }
+            reset() {
+                this.x = Math.random() * canvas.width;
+                this.y = Math.random() * canvas.height;
+                this.vx = (Math.random() - 0.5) * 0.5;
+                this.vy = (Math.random() - 0.5) * 0.5;
+                this.size = Math.random() * 2;
+            }
+            update() {
+                if (state.chaos) {
+                    let dx = mouseX - this.x;
+                    let dy = mouseY - this.y;
+                    let dist = Math.sqrt(dx*dx + dy*dy);
+                    if (dist < 300) {
+                        this.vx += dx / 1000;
+                        this.vy += dy / 1000;
+                    }
+                    this.size = 3 + Math.random() * 2;
+                } else {
+                    this.size = Math.random() * 2;
+                }
+
+                this.x += this.vx;
+                this.y += this.vy;
+
+                if (this.x < 0 || this.x > canvas.width) this.vx *= -1;
+                if (this.y < 0 || this.y > canvas.height) this.vy *= -1;
+            }
+            draw() {
+                ctx.fillStyle = state.chaos ? `hsl(${Math.random()*360}, 100%, 50%)` : getComputedStyle(document.documentElement).getPropertyValue('--accent');
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        for (let i = 0; i < 80; i++) particles.push(new Particle());
+
+        function animateParticles() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            particles.forEach(p => {
+                p.update();
+                p.draw();
+            });
+
+            // Lines
+            ctx.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue('--accent');
+            ctx.lineWidth = 0.2;
+            for (let i = 0; i < particles.length; i++) {
+                for (let j = i + 1; j < particles.length; j++) {
+                    let dx = particles[i].x - particles[j].x;
+                    let dy = particles[i].y - particles[j].y;
+                    let dist = Math.sqrt(dx*dx + dy*dy);
+                    if (dist < 100) {
+                        ctx.globalAlpha = 1 - (dist / 100);
+                        ctx.beginPath();
+                        ctx.moveTo(particles[i].x, particles[i].y);
+                        ctx.lineTo(particles[j].x, particles[j].y);
+                        ctx.stroke();
+                    }
+                }
+            }
+            ctx.globalAlpha = 1;
+            requestAnimationFrame(animateParticles);
+        }
+        animateParticles();
+
+        /* == TERMINAL ENGINE == */
+        const terminalInput = document.getElementById('terminal-input');
+        const terminalHistory = document.getElementById('terminal-history');
+        const typewriter = document.getElementById('typewriter');
+
+        function initTypewriter() {
+            const text = "Hello, I'm Affan Adil – Polymath Lab v1.0";
+            let i = 0;
+            function type() {
+                if (i < text.length) {
+                    typewriter.innerHTML += text.charAt(i);
+                    i++;
+                    setTimeout(type, 50);
+                }
+            }
+            type();
+        }
+
+        terminalInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                const cmd = terminalInput.value.toLowerCase().trim();
+                executeCommand(cmd);
+                terminalInput.value = '';
+            }
+        });
+
+        function executeCommand(cmd) {
+            const line = document.createElement('div');
+            line.innerHTML = `<span style="color: #fff;">&gt; ${cmd}</span>`;
+            terminalHistory.appendChild(line);
+
+            switch(cmd) {
+                case 'help':
+                    line.innerHTML += `<div style="color: #888;">Available: about, projects, diary, contact, light, dark, tech, chaos, clear</div>`;
+                    break;
+                case 'about': showPanel('about'); break;
+                case 'projects': showPanel('projects'); break;
+                case 'diary': showPanel('diary'); break;
+                case 'contact': showPanel('contact'); break;
+                case 'light': setTheme('light'); break;
+                case 'dark': setTheme('dark'); break;
+                case 'tech': setTheme('tech'); break;
+                case 'chaos': toggleChaos(); break;
+                case 'clear': terminalHistory.innerHTML = ''; break;
+                default: line.innerHTML += `<div style="color: #ff5f56;">Command not found. Type 'help'.</div>`;
+            }
+            terminalHistory.scrollTop = terminalHistory.scrollHeight;
+        }
+
+        /* == PANEL NAVIGATION == */
+        function showPanel(id) {
+            document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+            const target = document.getElementById(`panel-${id}`);
+            if (target) {
+                target.classList.add('active');
+                state.openedPanels.add(id);
+                if (state.openedPanels.size === 4) unlockAchievement('full-house', 'Full House', '🏠');
+            }
+            playSound(300, 'sine', 0.1);
+        }
+
+        document.querySelectorAll('.panel-close').forEach(btn => {
+            btn.addEventListener('click', () => {
+                btn.closest('.panel').classList.remove('active');
+            });
+        });
+
+        document.getElementById('home-btn').addEventListener('click', () => {
+            document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+            terminalInput.focus();
+        });
+
+        /* == THEME SYSTEM == */
+        function setTheme(theme) {
+            document.documentElement.setAttribute('data-theme', theme);
+            localStorage.setItem('lab-theme', theme);
+            unlockAchievement('theme-changer', 'Stylist', '🎨');
+            playSound(500, 'triangle', 0.1);
+        }
+
+        function cycleTheme() {
+            const themes = ['light', 'dark', 'tech'];
+            const current = document.documentElement.getAttribute('data-theme');
+            const next = themes[(themes.indexOf(current) + 1) % themes.length];
+            setTheme(next);
+        }
+
+        /* == CHAOS MODE == */
+        function toggleChaos() {
+            state.chaos = !state.chaos;
+            document.body.classList.toggle('chaos-mode', state.chaos);
+            document.getElementById('chaos-btn').classList.toggle('active', state.chaos);
+            if (state.chaos) {
+                unlockAchievement('chaos-wizard', 'Chaos Wizard', '🌀');
+                unlockAchievement('speed-demon', 'Speed Demon', '🏃');
+            }
+            playSound(200, 'sawtooth', 0.3);
+        }
+
+        /* == PROJECTS RENDER == */
+        function renderProjects(filter = 'all') {
+            const container = document.getElementById('projects-container');
+            container.innerHTML = '';
+            const filtered = filter === 'all' ? projects : projects.filter(p => p.type === filter);
+            filtered.forEach(p => {
+                const card = document.createElement('div');
+                card.className = 'card project-card';
+                card.innerHTML = `
+                    <span class="project-icon">${p.icon}</span>
+                    <h3>${p.name}</h3>
+                    <p style="font-size: 0.8rem; opacity: 0.7;">Modern ${p.type.toUpperCase()} experiment</p>
+                `;
+                container.appendChild(card);
+            });
+        }
+        renderProjects();
+
+        document.querySelectorAll('.filter-pill').forEach(pill => {
+            pill.addEventListener('click', () => {
+                document.querySelectorAll('.filter-pill').forEach(p => p.classList.remove('active'));
+                pill.classList.add('active');
+                renderProjects(pill.dataset.filter);
+            });
+        });
+
+        /* == COMMAND PALETTE LOGIC == */
+        const palette = document.getElementById('command-palette');
+        const palInput = document.getElementById('command-input');
+
+        window.addEventListener('keydown', (e) => {
+            if (e.ctrlKey && e.key === 'k') {
+                e.preventDefault();
+                palette.classList.toggle('open');
+                if (palette.classList.contains('open')) palInput.focus();
+            }
+            if (e.key === 'Escape') {
+                palette.classList.remove('overlay');
+                palette.classList.remove('open');
+                document.getElementById('shortcut-modal').style.display = 'none';
+            }
+            if (e.key === '?' && document.activeElement.tagName !== 'INPUT') {
+                document.getElementById('shortcut-modal').style.display = 'flex';
+            }
+            
+            // Achievement tracking
+            if (document.activeElement.tagName !== 'INPUT') {
+                state.keys++;
+                if (state.keys >= 15) unlockAchievement('keyboard-hero', 'Keyboard Hero', '⌨️');
+                
+                const key = e.key.toLowerCase();
+                if (key === 'a') showPanel('about');
+                if (key === 'p') showPanel('projects');
+                if (key === 'r') showPanel('diary');
+                if (key === 'c') showPanel('contact');
+                if (key === 'h') showPanel(''); // Reset
+                if (key === 't') cycleTheme();
+                if (key === 'x') toggleChaos();
+            }
+            
+            checkKonami(e.keyCode);
+        });
+
+        palInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                executeCommand(palInput.value);
+                palInput.value = '';
+                palette.classList.remove('open');
+            }
+        });
+
+        /* == KONAMI CODE == */
+        let konamiCode = [38, 38, 40, 40, 37, 39, 37, 39, 66, 65];
+        let konamiIdx = 0;
+        function checkKonami(code) {
+            if (code === konamiCode[konamiIdx]) {
+                konamiIdx++;
+                if (konamiIdx === konamiCode.length) {
+                    triggerConfetti();
+                    unlockAchievement('konami', 'Hacker Mode', '👑');
+                    showToast("HACKER MODE ACTIVATED");
+                    konamiIdx = 0;
+                }
+            } else {
+                konamiIdx = 0;
+            }
+        }
+
+        /* == CONTEXT MENU == */
+        window.addEventListener('contextmenu', (e) => {
+            e.preventDefault();
+            const menu = document.getElementById('custom-menu');
+            menu.style.display = 'block';
+            menu.style.left = e.clientX + 'px';
+            menu.style.top = e.clientY + 'px';
+            unlockAchievement('right-clicker', 'Explorer', '🖱️');
+        });
+
+        window.addEventListener('click', () => {
+            closeContextMenu();
+            state.clicks++;
+            if (state.clicks === 7) {
+                unlockAchievement('click-master', 'Click Master', '🖱️');
+                unlockAchievement('lucky-number', 'Lucky Seven', '🍀');
+            }
+        });
+
+        function closeContextMenu() {
+            document.getElementById('custom-menu').style.display = 'none';
+        }
+
+        /* == HEATMAP GENERATOR == */
+        const heatmap = document.getElementById('diary-heatmap');
+        for (let i = 0; i < 100; i++) {
+            const box = document.createElement('div');
+            box.className = 'heat-box' + (Math.random() > 0.7 ? ' active' : '');
+            heatmap.appendChild(box);
+        }
+
+        /* == TAB VISIBILITY == */
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden) {
+                document.title = "👋 Come back, Lab Rat!";
+                showToast("We'll keep the experiment safe.");
+                state.tabsSwitched++;
+                if (state.tabsSwitched >= 2) unlockAchievement('window-watcher', 'Window Watcher', '👀');
+            } else {
+                document.title = "Affan Adil – Polymath Lab";
+                showToast("⚗️ Experiment resumed.");
+            }
+        });
+
+        /* == PRELOADER SEQUENCE == */
+        window.addEventListener('DOMContentLoaded', () => {
+            if (sessionStorage.getItem('lab_entered')) {
+                document.getElementById('preloader').style.display = 'none';
+                initTypewriter();
+                return;
+            }
+
+            let progress = 0;
+            const fill = document.getElementById('progress-fill');
+            const perc = document.getElementById('progress-percent');
+            
+            const interval = setInterval(() => {
+                progress += Math.random() * 15;
+                if (progress >= 100) {
+                    progress = 100;
+                    clearInterval(interval);
+                    setTimeout(finishLoading, 500);
+                }
+                fill.style.width = progress + '%';
+                perc.innerText = Math.floor(progress) + '%';
+            }, 100);
+        });
+
+        function finishLoading() {
+            const loader = document.getElementById('preloader');
+            loader.style.transition = '0.5s';
+            loader.style.opacity = '0';
+            
+            // Emoji Burst
+            const center = { x: window.innerWidth/2, y: window.innerHeight/2 };
+            for(let i=0; i<10; i++) {
+                const el = document.createElement('div');
+                el.innerText = '⚡';
+                el.style.position = 'fixed';
+                el.style.left = center.x + 'px';
+                el.style.top = center.y + 'px';
+                el.style.zIndex = '10001';
+                document.body.appendChild(el);
+                
+                const angle = (i / 10) * Math.PI * 2;
+                const dist = 200;
+                el.animate([
+                    { transform: 'translate(0, 0) scale(1)', opacity: 1 },
+                    { transform: `translate(${Math.cos(angle)*dist}px, ${Math.sin(angle)*dist}px) scale(0)`, opacity: 0 }
+                ], { duration: 1000, easing: 'ease-out' }).onfinish = () => el.remove();
+            }
+
+            setTimeout(() => {
+                loader.remove();
+                sessionStorage.setItem('lab_entered', 'true');
+                unlockAchievement('first-visit', 'Welcome to the Lab', '🧪');
+                initTypewriter();
+            }, 500);
+        }
+
+        /* == MISC FEATURES == */
+        document.getElementById('sound-btn').addEventListener('click', function() {
+            state.sound = !state.sound;
+            this.innerText = state.sound ? '🔊' : '🔇';
+        });
+
+        document.getElementById('shortcut-btn').addEventListener('click', () => {
+            document.getElementById('shortcut-modal').style.display = 'flex';
+        });
+
+        document.querySelectorAll('.timeline-entry.clickable').forEach(entry => {
+            entry.addEventListener('click', () => {
+                const details = entry.querySelector('.entry-details');
+                details.style.display = details.style.display === 'block' ? 'none' : 'block';
+                playSound(440, 'sine', 0.05);
+            });
+        });
+
+        document.getElementById('contact-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            showToast("Transmission sent! (demo)");
+            unlockAchievement('contacted', 'Communicator', '📡');
+            e.target.reset();
+        });
+
+        function triggerConfetti() {
+            for (let i = 0; i < 100; i++) {
+                const c = document.createElement('div');
+                c.className = 'confetti';
+                c.style.left = Math.random() * 100 + 'vw';
+                c.style.top = '-10px';
+                c.style.backgroundColor = `hsl(${Math.random()*360}, 100%, 50%)`;
+                c.style.animation = `fall ${Math.random()*3 + 2}s linear forwards`;
+                document.body.appendChild(c);
+                setTimeout(() => c.remove(), 5000);
+            }
+        }
+
+        function resetAchievements() {
+            sessionStorage.removeItem('lab_achievements');
+            state.achievements = [];
+            showToast("Achievements Reset.");
+        }
+
+        // Draggable Action Bar
+        const actionBar = document.getElementById('action-bar');
+        let isDragging = false;
+        actionBar.addEventListener('mousedown', (e) => {
+            if (e.target.tagName === 'BUTTON') return;
+            isDragging = true;
+        });
+        window.addEventListener('mousemove', (e) => {
+            if (!isDragging) return;
+            actionBar.style.right = 'auto';
+            actionBar.style.bottom = 'auto';
+            actionBar.style.left = (e.clientX - 100) + 'px';
+            actionBar.style.top = (e.clientY - 25) + 'px';
+        });
+        window.addEventListener('mouseup', () => isDragging = false);
+
+    </script>
+</body>
+</html>

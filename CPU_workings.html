@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cyber Monitor HUD</title>
+    <style>
+        :root {
+            --primary: #00f2ff;
+            --secondary: #7000ff;
+            --bg: #050505;
+            --glass: rgba(10, 20, 30, 0.4);
+            --border: rgba(0, 242, 255, 0.2);
+            --text: #e0f2f1;
+        }
+
+        [data-theme="warm"] {
+            --primary: #ff8c00;
+            --secondary: #ff0055;
+            --bg: #0d0a09;
+            --border: rgba(255, 140, 0, 0.2);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Courier New', monospace; }
+
+        body {
+            height: 100vh;
+            background: var(--bg);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: var(--text);
+            overflow: hidden;
+            background-image: 
+                linear-gradient(var(--border) 1px, transparent 1px),
+                linear-gradient(90deg, var(--border) 1px, transparent 1px);
+            background-size: 50px 50px;
+            perspective: 1000px;
+        }
+
+        .hud-container {
+            width: 800px;
+            padding: 2rem;
+            background: var(--glass);
+            backdrop-filter: blur(15px);
+            border: 2px solid var(--primary);
+            border-radius: 5px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            position: relative;
+            box-shadow: 0 0 30px rgba(0, 242, 255, 0.1);
+            transform: rotateX(5deg);
+        }
+
+        /* Decorative Corners */
+        .hud-container::before, .hud-container::after {
+            content: '';
+            position: absolute;
+            width: 30px; height: 30px;
+            border: 4px solid var(--primary);
+        }
+        .hud-container::before { top: -10px; left: -10px; border-right: 0; border-bottom: 0; }
+        .hud-container::after { bottom: -10px; right: -10px; border-left: 0; border-top: 0; }
+
+        .stat-box {
+            padding: 1rem;
+            border: 1px solid var(--border);
+            background: rgba(0,0,0,0.3);
+            position: relative;
+        }
+
+        .ring-container {
+            position: relative;
+            width: 150px;
+            height: 150px;
+            margin: 0 auto;
+        }
+
+        svg { transform: rotate(-90deg); }
+
+        circle {
+            fill: none;
+            stroke-width: 8;
+            stroke-linecap: round;
+            transition: stroke-dashoffset 0.5s ease;
+        }
+
+        .bg-ring { stroke: var(--border); }
+        .progress-ring { 
+            stroke: var(--primary); 
+            stroke-dasharray: 440;
+            stroke-dashoffset: 440;
+            filter: drop-shadow(0 0 5px var(--primary));
+        }
+
+        .percent-text {
+            position: absolute;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: var(--primary);
+        }
+
+        .terminal {
+            grid-column: span 2;
+            height: 150px;
+            background: rgba(0,0,0,0.5);
+            border: 1px solid var(--border);
+            padding: 10px;
+            font-size: 0.8rem;
+            overflow-y: hidden;
+            color: var(--primary);
+        }
+
+        .theme-btn {
+            position: absolute;
+            top: -50px; right: 0;
+            background: var(--primary);
+            color: var(--bg);
+            border: none;
+            padding: 8px 15px;
+            cursor: pointer;
+            font-weight: bold;
+            clip-path: polygon(10% 0, 100% 0, 90% 100%, 0 100%);
+        }
+
+        .glitch { animation: glitch 2s infinite; }
+        @keyframes glitch {
+            0% { opacity: 1; }
+            50% { opacity: 0.7; transform: skewX(2deg); }
+            100% { opacity: 1; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="hud-container">
+        <button class="theme-btn" id="themeToggle">TOGGLE_SPECTRUM</button>
+
+        <div class="stat-box">
+            <h3 class="glitch">CPU_LOAD</h3>
+            <div class="ring-container">
+                <svg width="150" height="150">
+                    <circle class="bg-ring" cx="75" cy="75" r="70"></circle>
+                    <circle class="progress-ring" id="cpuRing" cx="75" cy="75" r="70"></circle>
+                </svg>
+                <div class="percent-text" id="cpuText">0%</div>
+            </div>
+        </div>
+
+        <div class="stat-box">
+            <h3>MEM_BUFFER</h3>
+            <div class="ring-container">
+                <svg width="150" height="150">
+                    <circle class="bg-ring" cx="75" cy="75" r="70"></circle>
+                    <circle class="progress-ring" id="memRing" cx="75" cy="75" r="70"></circle>
+                </svg>
+                <div class="percent-text" id="memText">0%</div>
+            </div>
+        </div>
+
+        <div class="terminal" id="term">
+            > INITIALIZING NEURAL LINK...<br>
+            > HANDSHAKE SUCCESSFUL.<br>
+        </div>
+    </div>
+
+    <script>
+        // Progress Ring Logic
+        function setProgress(id, textId, percent) {
+            const ring = document.getElementById(id);
+            const text = document.getElementById(textId);
+            const radius = 70;
+            const circumference = 2 * Math.PI * radius;
+            const offset = circumference - (percent / 100 * circumference);
+            ring.style.strokeDashoffset = offset;
+            text.innerText = `${Math.floor(percent)}%`;
+        }
+
+        // Simulate Data
+        setInterval(() => {
+            const cpu = Math.random() * 100;
+            const mem = Math.random() * 100;
+            setProgress('cpuRing', 'cpuText', cpu);
+            setProgress('memRing', 'memText', mem);
+            
+            // Terminal Update
+            const term = document.getElementById('term');
+            const logs = [
+                `DATA_STREAM: ${Math.random().toString(16).slice(2, 10)}`,
+                `QUERYING_NODE_0${Math.floor(Math.random()*9)}...`,
+                `ENCRYPTION_LAYER_STABLE`,
+                `PACKET_LOSS: 0.000${Math.floor(Math.random()*9)}%`
+            ];
+            const newLog = document.createElement('div');
+            newLog.innerHTML = `> ${logs[Math.floor(Math.random()*logs.length)]}`;
+            term.prepend(newLog);
+            if(term.childNodes.length > 8) term.lastChild.remove();
+        }, 1500);
+
+        // Theme Toggle
+        const btn = document.getElementById('themeToggle');
+        let mode = 'cyber';
+        btn.addEventListener('click', () => {
+            mode = mode === 'cyber' ? 'warm' : 'cyber';
+            document.documentElement.setAttribute('data-theme', mode === 'warm' ? 'warm' : '');
+        });
+    </script>
+</body>
+</html>
